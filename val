@@ -1,0 +1,123 @@
+import React, { useState, useRef, useEffect } from 'react';
+import FloatingBackground from './components/FloatingBackground';
+import RetroWindow from './components/RetroWindow';
+import { Position } from './types';
+
+const App: React.FC = () => {
+  const [accepted, setAccepted] = useState(false);
+  const [noBtnPos, setNoBtnPos] = useState<Position | null>(null);
+  
+  // Ref for the No button to get its dimensions
+  const noBtnRef = useRef<HTMLButtonElement>(null);
+
+  const handleNoInteraction = (e: React.MouseEvent | React.TouchEvent) => {
+    // Prevent default touch behavior to stop clicking
+    if (e.type === 'touchstart') {
+      e.preventDefault();
+    }
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    
+    // Default dimensions if ref not available yet
+    const btnW = noBtnRef.current?.offsetWidth || 80;
+    const btnH = noBtnRef.current?.offsetHeight || 40;
+
+    // Calculate safe bounds (margin 50px)
+    const maxW = width - btnW - 50;
+    const maxH = height - btnH - 50;
+
+    const newX = Math.random() * maxW;
+    const newY = Math.random() * maxH;
+
+    // Ensure it doesn't spawn too close to edges (clamping)
+    const safeX = Math.max(20, Math.min(newX, maxW));
+    const safeY = Math.max(20, Math.min(newY, maxH));
+
+    setNoBtnPos({ top: safeY, left: safeX });
+  };
+
+  // When accepted, we might want to change the body background color slightly
+  // We can do this via a side effect since body is outside React root
+  useEffect(() => {
+    if (accepted) {
+      document.body.style.backgroundColor = "#ffc2d1";
+    }
+  }, [accepted]);
+
+  return (
+    <div className="w-full h-full flex justify-center items-center relative">
+      <FloatingBackground intensity={accepted ? 'high' : 'normal'} />
+
+      <RetroWindow>
+        {!accepted ? (
+          <div id="question-screen" className="flex flex-col items-center w-full">
+            <h1 className="text-lg md:text-xl text-val-text leading-relaxed mb-5 drop-shadow-[2px_2px_0_#fff] font-retro">
+              ¿quieres ser mi valentin este 14? <span className="text-red-500">❤️</span>
+            </h1>
+
+            <img 
+              // Using picsum with a specific seed to ensure it looks the same every reload, but dynamic
+              src="https://preview.redd.it/icoj1jqmoqy61.jpg?auto=webp&s=67d83de359ee879488bb8240dc22c3b91995d3f2" 
+              alt="Cute placeholder" 
+              className="w-[180px] h-auto border-[3px] border-black rounded-[10px] my-[15px] shadow-retro-img bg-white"
+            />
+
+            <div className="flex justify-center gap-5 mt-5 w-full relative h-[60px]">
+              <button 
+                onClick={() => setAccepted(true)}
+                className="
+                  font-retro px-[30px] py-[15px] text-base cursor-pointer 
+                  border-[3px] border-black shadow-retro-sm 
+                  transition-transform active:translate-x-1 active:translate-y-1 active:shadow-none
+                  bg-val-btn-si hover:bg-[#bde0fe] text-black
+                "
+              >
+                si
+              </button>
+
+              <button 
+                ref={noBtnRef}
+                onMouseEnter={handleNoInteraction}
+                onTouchStart={handleNoInteraction}
+                style={
+                  noBtnPos 
+                    ? { position: 'fixed', top: noBtnPos.top, left: noBtnPos.left } 
+                    : { position: 'static' }
+                }
+                className="
+                  font-retro px-[30px] py-[15px] text-base cursor-pointer 
+                  border-[3px] border-black shadow-retro-sm 
+                  transition-all duration-200
+                  bg-val-btn-no text-black z-50
+                "
+              >
+                no
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div id="success-screen" className="flex flex-col items-center w-full animate-fade-in">
+            <h1 className="text-lg md:text-xl text-val-text leading-relaxed mb-5 font-retro animate-sparkle">
+              ¡Sabía que dirías que sí!
+            </h1>
+            
+            <p className="text-sm md:text-base leading-relaxed text-[#d63384] mb-5 font-retro">
+              "Gracias por haber aceptado, dulce, eres el amor de mi vida, te amo mucho, me haces tan feliz. Tus besos, abrazos y caricias son todo para mí:)"
+            </p>
+
+            <img 
+              src="https://i.pinimg.com/736x/20/15/e6/2015e62a3990cfd162178242f5031264.jpg" 
+              alt="Happy placeholder" 
+              className="w-[200px] h-auto border-[3px] border-black rounded-[10px] my-[15px] shadow-retro-img bg-white"
+            />
+            
+            <div className="text-4xl mt-3">🍬 💕 ✨</div>
+          </div>
+        )}
+      </RetroWindow>
+    </div>
+  );
+};
+
+export default App;
